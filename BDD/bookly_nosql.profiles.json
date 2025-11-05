@@ -1,0 +1,47 @@
+[{
+  "_id": {
+    "$oid": "690b511780e6f5b3836c9675"
+  },
+  "preferences": {
+    "genresFavoris": [
+      "Science-fiction",
+      "Fantasy"
+    ],
+    "auteursPreferes": [
+      "Asimov",
+      "Tolkien"
+    ]
+  },
+  "history": [
+    {
+      "titre": "Fondation",
+      "auteur": "Isaac Asimov",
+      "note": 5,
+      "commentaire": "Chef-d'œuvre",
+      "luLe": {
+        "$date": "2025-11-05T00:00:00.000Z"
+      }
+    }
+  ]
+},
+{
+  "_id": {
+    "$oid": "690b6fe6725970843e94e38f"
+  },
+  "userId": "user123",
+  "preferences": {
+    "theme": "dark",
+    "lang": "fr"
+  },
+  "history": [
+    "page1",
+    "page2"
+  ],
+  "createdAt": {
+    "$date": "2025-11-05T15:40:22.155Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-05T15:40:22.155Z"
+  },
+  "__v": 0
+}]
