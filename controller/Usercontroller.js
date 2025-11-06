@@ -1,23 +1,76 @@
-const Users = require("../model/User.model");
+const User = require("../model/User.model");
 
-exports.getUsers = async (req, res, next) => {
-  try {
-    const get_users = await Users.findAll();
-    res.status(200).json(get_users);
-  } catch (e) {
-    next(e);
-  }
-};
-
-exports.createUsers = async (req, res, next) => {
-  try {
-    const { name, email } = req.body;
-    if (name === undefined || email === undefined) {
-      return res.status(400).json({ error: "Le Nom et l'Email sont requis" });
+class UserController {
+  static async getAll(req, res, next) {
+    try {
+      const users = await User.findAll();
+      res.status(200).json(users);
+    } catch (e) {
+      next(e);
     }
-    const created_users = await Users.createOne({ name, email });
-    return res.status(201).json(created_users);
-  } catch (e) {
-    next(e);
   }
-};
+
+  static async getOne(req, res, next) {
+    try {
+      const id = Number(req.params.id);
+      const user = await User.findById(id);
+      if (!user) {
+        return res.status(404).json({ error: "Utilisateur non trouvé" });
+      }
+      res.status(200).json(user);
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  static async create(req, res, next) {
+    return res
+      .status(400)
+      .json({ error: "Utilise /api/auth/register pour créer un utilisateur" });
+  }
+
+  static async update(req, res, next) {
+    try {
+      const id = Number(req.params.id);
+      const { email, role } = req.body;
+
+      let dto = {};
+      if (email !== undefined) {
+        const emailTrimmed = String(email).trim().toLowerCase();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(emailTrimmed)) {
+          return res.status(422).json({ error: "Email invalide" });
+        }
+        dto.email = emailTrimmed;
+      }
+
+      if (role !== undefined) {
+        dto.role = role;
+      }
+
+      const updated = await User.updateOne(id, dto);
+      if (!updated) {
+        return res.status(404).json({ error: "Utilisateur non trouvé" });
+      }
+
+      res.status(200).json(updated);
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  static async delete(req, res, next) {
+    try {
+      const id = Number(req.params.id);
+      const result = await User.deleteOne(id);
+      if (result.rowCount === 0) {
+        return res.status(404).json({ error: "Utilisateur non trouvé" });
+      }
+      res.status(204).send();
+    } catch (e) {
+      next(e);
+    }
+  }
+}
+
+module.exports = UserController;

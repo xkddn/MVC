@@ -1,37 +1,48 @@
 const { db } = require("../config/db.postgres");
 
-class Users {
-  #id;
-  #name;
-  #email;
+class User {
+  static toPublic(user) {
+    if (!user) return null;
+    const { password_hash, ...rest } = user;
+    return rest;
+  }
+
+  static async findByEmail(email) {
+    return db.oneOrNone("SELECT * FROM users WHERE email = $1", [email]);
+  }
+
+  static async createOne({ email, passwordHash, role = "user" }) {
+    return db.one(
+      "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING *",
+      [email, passwordHash, role]
+    );
+  }
 
   static async findAll() {
-    try {
-      const query = await db.any("SELECT * FROM users");
-      return query;
-    } catch (e) {
-      console.log("Erreur : ", e);
-      throw e;
-    }
+    const users = await db.any("SELECT * FROM users ORDER BY id ASC");
+    return users.map(User.toPublic);
   }
 
-  static async createOne({ name, email }) {
-    const query_create = await db.one(
-      "INSERT INTO users (name, email) VALUES ($1, $2) RETURNING *",
-      [name, email]
-    );
-    return query_create;
+  static async findById(id) {
+    const user = await db.oneOrNone("SELECT * FROM users WHERE id = $1", [id]);
+    return User.toPublic(user);
   }
-  catch(e) {
-    if (e.code === "23505") {
-      const err = new Error("Contrainte unique violée (doublon)");
-      err.status = 409;
-      throw err;
-    }
-    // relancer l'erreur par défaut
-    console.log("Erreur : ", e);
-    throw e;
+
+  static async updateOne(id, { email, role }) {
+    const updated = await db.oneOrNone(
+      `UPDATE users
+       SET email = COALESCE($2, email),
+           role = COALESCE($3, role)
+       WHERE id = $1
+       RETURNING *`,
+      [id, email, role]
+    );
+    return User.toPublic(updated);
+  }
+
+  static async deleteOne(id) {
+    return db.result("DELETE FROM users WHERE id = $1", [id]);
   }
 }
 
-module.exports = Users;
+module.exports = User;

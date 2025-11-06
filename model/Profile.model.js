@@ -1,57 +1,45 @@
-const mongoose = require("mongoose");
-
-const profileSchema = new mongoose.Schema(
-  {
-    userId: { type: String, required: true, unique: true },
-    preferences: { type: Object, default: {} },
-    history: { type: Array, default: [] },
-  },
-  { timestamps: true }
-);
+const { db } = require("../config/db.postgres");
 
 class Profile {
-  static async findByUserId(userId) {
-    try {
-      const profile = await mongoose
-        .model("Profile", profileSchema)
-        .findOne({ userId });
-      return profile;
-    } catch (e) {
-      console.log("Erreur : ", e);
-      throw e;
-    }
+  static async findAll() {
+    return db.any(
+      `SELECT p.*, u.email AS user_email
+       FROM profiles p
+       JOIN users u ON u.id = p.user_id
+       ORDER BY p.id ASC`
+    );
   }
 
-  static async createOne({ userId, preferences, history }) {
-    try {
-      const ProfileModel = mongoose.model("Profile", profileSchema);
-      const profile = new ProfileModel({ userId, preferences, history });
-      const saved = await profile.save();
-      return saved;
-    } catch (e) {
-      if (e.code === 11000) {
-        const err = new Error("Profil déjà existant pour cet utilisateur");
-        err.status = 409;
-        throw err;
-      }
-      console.log("Erreur : ", e);
-      throw e;
-    }
+  static async findById(id) {
+    return db.oneOrNone(
+      `SELECT p.*, u.email AS user_email
+       FROM profiles p
+       JOIN users u ON u.id = p.user_id
+       WHERE p.id = $1`,
+      [id]
+    );
   }
 
-  static async updateOne(userId, { preferences, history }) {
-    try {
-      const ProfileModel = mongoose.model("Profile", profileSchema);
-      const updated = await ProfileModel.findOneAndUpdate(
-        { userId },
-        { preferences, history },
-        { new: true }
-      );
-      return updated;
-    } catch (e) {
-      console.log("Erreur : ", e);
-      throw e;
-    }
+  static async createOne({ user_id, display_name, bio }) {
+    return db.one(
+      "INSERT INTO profiles (user_id, display_name, bio) VALUES ($1, $2, $3) RETURNING *",
+      [user_id, display_name, bio]
+    );
+  }
+
+  static async updateOne(id, { display_name, bio }) {
+    return db.oneOrNone(
+      `UPDATE profiles
+       SET display_name = COALESCE($2, display_name),
+           bio = COALESCE($3, bio)
+       WHERE id = $1
+       RETURNING *`,
+      [id, display_name, bio]
+    );
+  }
+
+  static async deleteOne(id) {
+    return db.result("DELETE FROM profiles WHERE id = $1", [id]);
   }
 }
 

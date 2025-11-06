@@ -10,7 +10,6 @@ const dbConfig = {
 
 const db = pgp(dbConfig);
 
-// Tester Connexion
 const testConnection = async () => {
   console.log("🔄 Test de connexion à la base de données PostgreSQL...");
   console.log("📍 Configuration:", {
